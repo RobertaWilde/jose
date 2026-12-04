@@ -29,6 +29,19 @@ export type { Signature } from './jws/general/sign.js'
 
 export { SignJWT } from './jwt/sign.js'
 export { EncryptJWT } from './jwt/encrypt.js'
+export {
+  assertDeviceBinding,
+  DefaultDeviceBindingRegistry,
+  DEVICE_BINDING_CLAIM,
+  deviceBindings,
+  MAX_DEVICE_BINDING_LENGTH,
+  tokenFingerprint,
+} from './jwt/device_binding.js'
+export type {
+  DeviceBindingRecord,
+  DeviceBindingRegistry,
+  DeviceBindingRegistryOptions,
+} from './jwt/device_binding.js'
 
 export { calculateJwkThumbprint, calculateJwkThumbprintUri } from './jwk/thumbprint.js'
 export { EmbeddedJWK } from './jwk/embedded.js'

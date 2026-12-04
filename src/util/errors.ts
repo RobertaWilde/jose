@@ -44,6 +44,7 @@ export type JOSEErrorCode =
   | 'ERR_JWS_INVALID'
   | 'ERR_JWS_SIGNATURE_VERIFICATION_FAILED'
   | 'ERR_JWT_CLAIM_VALIDATION_FAILED'
+  | 'ERR_JWT_DEVICE_BINDING_MISMATCH'
   | 'ERR_JWT_EXPIRED'
   | 'ERR_JWT_INVALID'
 
@@ -166,6 +167,47 @@ export class JWTClaimValidationFailed extends JOSEError implements JWTClaimValid
     this.claim = claim
     this.reason = reason
     this.payload = payload
+  }
+}
+
+/**
+ * Thrown when a JWT's device binding ("dbf" claim) does not match the binding recorded for the
+ * token at issuance, such as the token being presented from another device or the binding value
+ * having been tampered with.
+ *
+ * Extends {@link JWTClaimValidationFailed} so existing claim-validation handling keeps working; its
+ * distinct {@link JOSEError.code code} lets callers handle binding failures explicitly.
+ *
+ * @example
+ *
+ * Checking thrown error is this one using a stable error code
+ *
+ * ```js
+ * if (err.code === 'ERR_JWT_DEVICE_BINDING_MISMATCH') {
+ *   // ...
+ * }
+ * ```
+ *
+ * @example
+ *
+ * Checking thrown error using `instanceof`
+ *
+ * ```js
+ * if (err instanceof jose.errors.JWTDeviceBindingMismatch) {
+ *   // ...
+ * }
+ * ```
+ */
+export class JWTDeviceBindingMismatch extends JWTClaimValidationFailed {
+  /** @ignore */
+  static override code: JOSEErrorCode | (string & {}) = 'ERR_JWT_DEVICE_BINDING_MISMATCH'
+
+  /** A unique error code for {@link JWTDeviceBindingMismatch}. */
+  override code: JOSEErrorCode | (string & {}) = 'ERR_JWT_DEVICE_BINDING_MISMATCH'
+
+  /** @ignore */
+  constructor(message: string, payload: types.JWTPayload) {
+    super(message, payload, 'dbf', 'mismatch')
   }
 }
 
@@ -672,18 +714,34 @@ export type JWTClaimValidationError = JWTClaimValidationFailed | JWTExpired
  * Some JWKS HTTP failures use the base {@link JOSEError} class. This union is for values already
  * known to be one of the specific subclasses.
  */
-export type AnyJOSEError =
-  | (JOSEAlgNotAllowed & { code: 'ERR_JOSE_ALG_NOT_ALLOWED' })
-  | (JOSENotSupported & { code: 'ERR_JOSE_NOT_SUPPORTED' })
-  | (JWEDecryptionFailed & { code: 'ERR_JWE_DECRYPTION_FAILED' })
-  | (JWEInvalid & { code: 'ERR_JWE_INVALID' })
-  | (JWKInvalid & { code: 'ERR_JWK_INVALID' })
-  | (JWKSInvalid & { code: 'ERR_JWKS_INVALID' })
-  | (JWKSMultipleMatchingKeys & { code: 'ERR_JWKS_MULTIPLE_MATCHING_KEYS' })
-  | (JWKSNoMatchingKey & { code: 'ERR_JWKS_NO_MATCHING_KEY' })
-  | (JWKSTimeout & { code: 'ERR_JWKS_TIMEOUT' })
-  | (JWSInvalid & { code: 'ERR_JWS_INVALID' })
-  | (JWSSignatureVerificationFailed & { code: 'ERR_JWS_SIGNATURE_VERIFICATION_FAILED' })
-  | (JWTClaimValidationFailed & { code: 'ERR_JWT_CLAIM_VALIDATION_FAILED' })
-  | (JWTExpired & { code: 'ERR_JWT_EXPIRED' })
-  | (JWTInvalid & { code: 'ERR_JWT_INVALID' })
+type AnyJOSEErrorMap = {
+  ERR_JOSE_ALG_NOT_ALLOWED: JOSEAlgNotAllowed
+  ERR_JOSE_NOT_SUPPORTED: JOSENotSupported
+  ERR_JWE_DECRYPTION_FAILED: JWEDecryptionFailed
+  ERR_JWE_INVALID: JWEInvalid
+  ERR_JWK_INVALID: JWKInvalid
+  ERR_JWKS_INVALID: JWKSInvalid
+  ERR_JWKS_MULTIPLE_MATCHING_KEYS: JWKSMultipleMatchingKeys
+  ERR_JWKS_NO_MATCHING_KEY: JWKSNoMatchingKey
+  ERR_JWKS_TIMEOUT: JWKSTimeout
+  ERR_JWS_INVALID: JWSInvalid
+  ERR_JWS_SIGNATURE_VERIFICATION_FAILED: JWSSignatureVerificationFailed
+  ERR_JWT_CLAIM_VALIDATION_FAILED: JWTClaimValidationFailed
+  ERR_JWT_DEVICE_BINDING_MISMATCH: JWTDeviceBindingMismatch
+  ERR_JWT_EXPIRED: JWTExpired
+  ERR_JWT_INVALID: JWTInvalid
+}
+
+/**
+ * Discriminated union of specific {@link JOSEError} subclasses, narrowed by `code`. Excludes base
+ * {@link JOSEError} instances; use `instanceof JOSEError` to catch all module errors.
+ *
+ * Each subclass is paired with its {@link JOSEErrorCode}. The mapped form keeps the pairing in the
+ * emitted declarations instead of letting the open `code` string type collapse the union.
+ *
+ * Some JWKS HTTP failures use the base {@link JOSEError} class. This union is for values already
+ * known to be one of the specific subclasses.
+ */
+export type AnyJOSEError = {
+  [K in keyof AnyJOSEErrorMap]: AnyJOSEErrorMap[K] & { code: K }
+}[keyof AnyJOSEErrorMap]

@@ -7,7 +7,13 @@
 import type * as types from '../types.d.ts'
 import { compactJWE, createJWE } from '../lib/jwe_encrypt.js'
 import type { EncryptInput } from '../lib/jwe_encrypt.js'
-import { JWTClaimsBuilder, jwtClaim, jwtClaimsSetBytes } from '../lib/jwt_claims_set.js'
+import {
+  JWTClaimsBuilder,
+  jwtClaim,
+  jwtClaimsSetBytes,
+  jwtDeviceBinding,
+} from '../lib/jwt_claims_set.js'
+import { deviceBindings, registerDeviceBinding } from './device_binding.js'
 import { assertNotSet } from '../lib/validate.js'
 
 /** @param payload Initial JWT Claims Set. Defaults to an empty object. */
@@ -152,6 +158,17 @@ export class EncryptJWT extends EncryptJWT_base {
       input[1] = header
     }
 
-    return compactJWE(await createJWE(input, key, options))
+    const jwt = compactJWE(await createJWE(input, key, options))
+    const binding = jwtDeviceBinding(this)
+    if (binding !== undefined) {
+      // Write-once: the token fingerprint -> binding -> issuer mapping is created at issuance.
+      registerDeviceBinding(
+        jwt,
+        binding,
+        jwtClaim(this, 'iss') as string | undefined,
+        options?.deviceBindingRegistry ?? deviceBindings,
+      )
+    }
+    return jwt
   }
 }

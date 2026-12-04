@@ -1,7 +1,8 @@
 import type * as types from '../types.d.ts'
 import { JWTClaimValidationFailed, JWTExpired, JWTInvalid } from '../util/errors.js'
 import { encoder, strictDecoder } from './buffer_utils.js'
-import { isObject } from './validate.js'
+import { isObject, assertNotSet } from './validate.js'
+import { DEVICE_BINDING_CLAIM, validateDeviceBindingValue } from '../jwt/device_binding.js'
 
 // RFC 7519, Section 2: NumericDate counts seconds since the Unix epoch, ignoring leap seconds.
 const epoch = (date: Date) => Math.floor(date.getTime() / 1000)
@@ -298,12 +299,35 @@ export function jwtClaim(producer: object, claim: 'iss' | 'sub' | 'aud'): unknow
   return producerClaimsSet(producer)[claim]
 }
 
+/** Reads the device binding claim recorded on a JWT-producing builder, if any. */
+export function jwtDeviceBinding(producer: object): string | undefined {
+  const value = producerClaimsSet(producer)[DEVICE_BINDING_CLAIM]
+  return value === undefined ? undefined : (value as string)
+}
+
 export class JWTClaimsBuilder {
   constructor(claimsSet: types.JWTPayload = {}) {
     if (!isObject(claimsSet)) {
       throw new TypeError('JWT Claims Set MUST be an object')
     }
+    if (Object.hasOwn(claimsSet, DEVICE_BINDING_CLAIM)) {
+      throw new TypeError(`"${DEVICE_BINDING_CLAIM}" claim can only be set via setDeviceBinding()`)
+    }
     ;(producerClaimsSets ||= new WeakMap()).set(this, structuredClone(claimsSet))
+  }
+
+  /**
+   * Sets the device fingerprint ("dbf" claim) the token is bound to. May only be called once; the
+   * value is validated at issuance time and can never be overwritten.
+   *
+   * @param deviceBinding Device fingerprint to bind the token to.
+   */
+  setDeviceBinding(deviceBinding: string): this {
+    validateDeviceBindingValue(deviceBinding)
+    const claimsSet = producerClaimsSet(this)
+    assertNotSet(claimsSet[DEVICE_BINDING_CLAIM], 'setDeviceBinding')
+    claimsSet[DEVICE_BINDING_CLAIM] = deviceBinding
+    return this
   }
 
   setIssuer(value: string): this {

@@ -8,6 +8,7 @@ import type * as types from '../types.d.ts'
 import { prepareVerify, verifyCompact } from '../lib/jws_verify.js'
 import type { VerifyGetKey } from '../lib/jws_verify.js'
 import { validateClaimsSet } from '../lib/jwt_claims_set.js'
+import { assertDeviceBinding, deviceBindings } from './device_binding.js'
 import { JWTInvalid } from '../util/errors.js'
 
 /** JWS verification and JWT Claims Set validation options. */
@@ -232,5 +233,14 @@ export async function jwtVerify(
   }
   // RFC 7519, Section 7.2, step 10: parse and validate the JWT Claims Set.
   const payload = validateClaimsSet(verified.protectedHeader!, verified.payload, options)
+  if (options?.deviceBinding !== undefined) {
+    // Token authentication has succeeded by here; bind the token to the presenting device.
+    assertDeviceBinding(
+      jwt,
+      payload,
+      options.deviceBinding,
+      options.deviceBindingRegistry ?? deviceBindings,
+    )
+  }
   return { ...verified, payload }
 }

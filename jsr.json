@@ -17,6 +17,7 @@
     "./jwt/encrypt": "./src/jwt/encrypt.ts",
     "./jwt/decrypt": "./src/jwt/decrypt.ts",
     "./jwt/unsecured": "./src/jwt/unsecured.ts",
+    "./jwt/device_binding": "./src/jwt/device_binding.ts",
     "./jwt/decode": "./src/util/decode_jwt.ts",
     "./decode/protected_header": "./src/util/decode_protected_header.ts",
     "./jws/compact/sign": "./src/jws/compact/sign.ts",

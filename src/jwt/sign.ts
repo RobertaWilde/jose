@@ -6,7 +6,13 @@
 
 import { createCompactSignature } from '../lib/jws_sign.js'
 import { JWTInvalid } from '../util/errors.js'
-import { JWTClaimsBuilder, jwtClaimsSetBytes } from '../lib/jwt_claims_set.js'
+import {
+  JWTClaimsBuilder,
+  jwtClaimsSetBytes,
+  jwtClaim,
+  jwtDeviceBinding,
+} from '../lib/jwt_claims_set.js'
+import { deviceBindings, registerDeviceBinding } from './device_binding.js'
 import { assertNotSet } from '../lib/validate.js'
 import type * as types from '../types.d.ts'
 
@@ -139,7 +145,7 @@ export class SignJWT extends SignJWT_base {
    * @param options JWT Sign options.
    */
   async sign(key: types.KeyInput, options?: types.SignOptions): Promise<string> {
-    return createCompactSignature(
+    const jwt = await createCompactSignature(
       jwtClaimsSetBytes(this),
       this.#protectedHeader,
       options?.crit,
@@ -149,5 +155,17 @@ export class SignJWT extends SignJWT_base {
         throw new JWTInvalid('JWTs MUST NOT use unencoded payload')
       },
     )
+    const binding = jwtDeviceBinding(this)
+    if (binding !== undefined) {
+      // The binding value is only written here: record the token fingerprint -> binding -> issuer
+      // mapping at issuance time so verification can bind the token to a single device.
+      registerDeviceBinding(
+        jwt,
+        binding,
+        jwtClaim(this, 'iss') as string | undefined,
+        options?.deviceBindingRegistry ?? deviceBindings,
+      )
+    }
+    return jwt
   }
 }

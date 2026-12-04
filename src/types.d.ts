@@ -633,7 +633,14 @@ export interface DecryptOptions extends CritOption {
 }
 
 /** JWE Encryption options. */
-export interface EncryptOptions extends CritOption {}
+export interface EncryptOptions extends CritOption {
+  /**
+   * Registry recording the "token fingerprint -> device binding -> issuer" mapping when the
+   * encrypted JWT carries a "dbf" (Device Binding Fingerprint) claim. Defaults to the process-wide
+   * registry.
+   */
+  deviceBindingRegistry?: DeviceBindingRegistry
+}
 
 /** JWT Claims Set verification options. */
 export interface JWTClaimVerificationOptions {
@@ -671,6 +678,20 @@ export interface JWTClaimVerificationOptions {
    * "iat", respectively.
    */
   requiredClaims?: string[]
+
+  /**
+   * Device fingerprint the token must be bound to. When set, the token must carry a matching "dbf"
+   * (Device Binding Fingerprint) claim and a matching issuance-time registry mapping; otherwise
+   * verification rejects the token with {@link !errors.JWTDeviceBindingMismatch} (a
+   * {@link !errors.JWTClaimValidationFailed} subclass) or a `"missing"` claim validation failure.
+   */
+  deviceBinding?: string
+
+  /**
+   * Registry holding the issuance-time "token fingerprint -> device binding -> issuer" mappings
+   * consulted for the {@link deviceBinding} check. Defaults to the process-wide registry.
+   */
+  deviceBindingRegistry?: DeviceBindingRegistry
 }
 
 /** JWS Verification options. */
@@ -683,7 +704,51 @@ export interface VerifyOptions extends CritOption {
 }
 
 /** JWS Signing options. */
-export interface SignOptions extends CritOption {}
+export interface SignOptions extends CritOption {
+  /**
+   * Registry recording the "token fingerprint -> device binding -> issuer" mapping when the JWT
+   * carries a "dbf" (Device Binding Fingerprint) claim. Defaults to the shared registry returned by
+   * {@link DeviceBindingRegistryOptions.deviceBindingRegistry the default registry}.
+   */
+  deviceBindingRegistry?: DeviceBindingRegistry
+}
+
+/** A recorded "token fingerprint -> device binding -> issuer" mapping entry. */
+export interface DeviceBindingRecord {
+  /** Fingerprint of the token the mapping was created for. */
+  tokenFingerprint: string
+
+  /** Device fingerprint the token was bound to at issuance. */
+  binding: string
+
+  /** Issuer that issued the token, when the token carried an "iss" claim. */
+  issuer?: string
+}
+
+/**
+ * Stores "token fingerprint -> device binding -> issuer" mappings. A binding value is written
+ * exactly once per token fingerprint, at issuance time, and can never be overwritten or removed
+ * afterwards.
+ */
+export interface DeviceBindingRegistry {
+  /** Records an issuance-time binding mapping. Re-registering a fingerprint must be idempotent. */
+  register(record: DeviceBindingRecord): void
+
+  /** Resolves the mapping recorded for a token fingerprint, or `undefined` when none exists. */
+  resolve(tokenFingerprint: string): DeviceBindingRecord | undefined
+
+  /** Number of recorded mappings. */
+  readonly size: number
+}
+
+/** Options shared by operations that enforce a token-to-device binding. */
+export interface DeviceBindingRegistryOptions {
+  /**
+   * Registry holding the issuance-time "token fingerprint -> device binding -> issuer" mappings.
+   * Defaults to the process-wide registry created by the module.
+   */
+  deviceBindingRegistry?: DeviceBindingRegistry
+}
 
 /** Recognized JWT Claims Set members; additional members may also be present. */
 export interface JWTPayload {
@@ -714,6 +779,13 @@ export interface JWTPayload {
    * @see {@link https://www.rfc-editor.org/info/rfc7519/#section-4.1.7 RFC7519#section-4.1.7}
    */
   jti?: string
+
+  /**
+   * "dbf" (Device Binding Fingerprint) Claim: the device fingerprint the token is bound to. Only
+   * writable at issuance via the JWT-producing `setDeviceBinding()` builder method; verification
+   * compares it against the presented device fingerprint and the issuance-time registry mapping.
+   */
+  dbf?: string
 
   /**
    * "nbf" (Not Before) Claim, expressed as a NumericDate (seconds since the Unix epoch).
@@ -997,4 +1069,13 @@ export interface ProduceJWT {
    * @see {@link https://www.rfc-editor.org/info/rfc7519/#section-4.1.6 RFC 7519, Section 4.1.6}
    */
   setIssuedAt(input?: number | string | Date): this
+
+  /**
+   * Set the "dbf" (Device Binding Fingerprint) Claim, binding the token to a device fingerprint.
+   * The value is validated and may only be set once; the resulting "token fingerprint -> device
+   * binding -> issuer" mapping is recorded in the registry when the token is produced.
+   *
+   * @param deviceBinding Device fingerprint to bind the token to.
+   */
+  setDeviceBinding(deviceBinding: string): this
 }

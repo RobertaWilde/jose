@@ -1,0 +1,17 @@
+{
+  "root": "/home/dev/feedback/uid68105",
+  "B": "/home/dev/feedback/uid68105",
+  "sha": "3d9e67a7db104c6c45fec2f8205e8fe1d6db7b20",
+  "wslDistro": "Ubuntu-26.04",
+  "source": {
+    "owner": "panva",
+    "repo": "jose",
+    "sha": "3d9e67a7db104c6c45fec2f8205e8fe1d6db7b20"
+  },
+  "fork": {
+    "owner": "RobertaWilde",
+    "repo": "jose",
+    "cloneUrl": "https://github.com/RobertaWilde/jose.git"
+  },
+  "at": "2026-12-04T19:33:03.217Z"
+}

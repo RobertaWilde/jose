@@ -16,6 +16,7 @@ import * as generalSign from '../src/jws/general/sign.js'
 import * as generalVerify from '../src/jws/general/verify.js'
 import * as jwtDecrypt from '../src/jwt/decrypt.js'
 import * as jwtEncrypt from '../src/jwt/encrypt.js'
+import * as jwtDeviceBinding from '../src/jwt/device_binding.js'
 import * as jwtSign from '../src/jwt/sign.js'
 import * as jwtUnsecured from '../src/jwt/unsecured.js'
 import * as jwtVerify from '../src/jwt/verify.js'
@@ -35,14 +36,18 @@ import * as base64url from '../src/util/base64url.js'
 const rootRuntimeExports = [
   'CompactEncrypt',
   'CompactSign',
+  'DEVICE_BINDING_CLAIM',
+  'DefaultDeviceBindingRegistry',
   'EmbeddedJWK',
   'EncryptJWT',
   'FlattenedEncrypt',
   'FlattenedSign',
   'GeneralEncrypt',
   'GeneralSign',
+  'MAX_DEVICE_BINDING_LENGTH',
   'SignJWT',
   'UnsecuredJWT',
+  'assertDeviceBinding',
   'base64url',
   'calculateJwkThumbprint',
   'calculateJwkThumbprintUri',
@@ -54,6 +59,7 @@ const rootRuntimeExports = [
   'customFetch',
   'decodeJwt',
   'decodeProtectedHeader',
+  'deviceBindings',
   'errors',
   'exportJWK',
   'exportPKCS8',
@@ -71,6 +77,7 @@ const rootRuntimeExports = [
   'jwksCache',
   'jwtDecrypt',
   'jwtVerify',
+  'tokenFingerprint',
 ] as const
 
 test('root runtime export keys remain unchanged', () => {
@@ -81,14 +88,18 @@ test('root runtime exports retain their deep-import identity', () => {
   const bindings = [
     ['CompactEncrypt', compactEncrypt.CompactEncrypt],
     ['CompactSign', compactSign.CompactSign],
+    ['DEVICE_BINDING_CLAIM', jwtDeviceBinding.DEVICE_BINDING_CLAIM],
+    ['DefaultDeviceBindingRegistry', jwtDeviceBinding.DefaultDeviceBindingRegistry],
     ['EmbeddedJWK', jwkEmbedded.EmbeddedJWK],
     ['EncryptJWT', jwtEncrypt.EncryptJWT],
     ['FlattenedEncrypt', flattenedEncrypt.FlattenedEncrypt],
     ['FlattenedSign', flattenedSign.FlattenedSign],
     ['GeneralEncrypt', generalEncrypt.GeneralEncrypt],
     ['GeneralSign', generalSign.GeneralSign],
+    ['MAX_DEVICE_BINDING_LENGTH', jwtDeviceBinding.MAX_DEVICE_BINDING_LENGTH],
     ['SignJWT', jwtSign.SignJWT],
     ['UnsecuredJWT', jwtUnsecured.UnsecuredJWT],
+    ['assertDeviceBinding', jwtDeviceBinding.assertDeviceBinding],
     ['base64url', base64url],
     ['calculateJwkThumbprint', jwkThumbprint.calculateJwkThumbprint],
     ['calculateJwkThumbprintUri', jwkThumbprint.calculateJwkThumbprintUri],
@@ -99,6 +110,7 @@ test('root runtime exports retain their deep-import identity', () => {
     ['customFetch', jwksRemote.customFetch],
     ['decodeJwt', decodeJwt.decodeJwt],
     ['decodeProtectedHeader', decodeProtectedHeader.decodeProtectedHeader],
+    ['deviceBindings', jwtDeviceBinding.deviceBindings],
     ['errors', errors],
     ['exportJWK', keyExport.exportJWK],
     ['exportPKCS8', keyExport.exportPKCS8],
@@ -116,6 +128,7 @@ test('root runtime exports retain their deep-import identity', () => {
     ['jwksCache', jwksRemote.jwksCache],
     ['jwtDecrypt', jwtDecrypt.jwtDecrypt],
     ['jwtVerify', jwtVerify.jwtVerify],
+    ['tokenFingerprint', jwtDeviceBinding.tokenFingerprint],
   ] as const
 
   assert.deepStrictEqual(

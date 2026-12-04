@@ -528,3 +528,51 @@ async function payloadGenerics() {
   const _good: jose.KeyObject = { type: anyString }
   const _type: Equals<jose.KeyObject['type'], string> = true
 }
+
+/* Device binding: the builder option, verification option, registry, and error narrowing all type
+ * check, and the claim is a string on the payload. */
+async function deviceBindingApi() {
+  const registry = new jose.DefaultDeviceBindingRegistry()
+  const fingerprint = 'device-fingerprint'
+
+  const token = await new jose.SignJWT()
+    .setProtectedHeader({ alg: 'HS256' })
+    .setDeviceBinding(fingerprint)
+    .sign(secret, { deviceBindingRegistry: registry })
+
+  const verified = await jose.jwtVerify(token, secret, {
+    deviceBinding: fingerprint,
+    deviceBindingRegistry: registry,
+  })
+  const _dbf: string | undefined = verified.payload.dbf
+
+  const record = registry.resolve(jose.tokenFingerprint(token))
+  if (record) {
+    const _binding: string = record.binding
+    const _issuer: string | undefined = record.issuer
+  }
+
+  const _claim: 'dbf' = jose.DEVICE_BINDING_CLAIM
+  const _maxLength: number = jose.MAX_DEVICE_BINDING_LENGTH
+  jose.assertDeviceBinding(token, verified.payload, fingerprint, registry)
+}
+
+function deviceBindingErrorNarrowing(err: jose.errors.AnyJOSEError) {
+  switch (err.code) {
+    case 'ERR_JWT_DEVICE_BINDING_MISMATCH':
+      // The mapped union must narrow to the class, exposing its claim-validation surface.
+      return err.claim satisfies string
+    case 'ERR_JWT_CLAIM_VALIDATION_FAILED':
+      return err.reason
+    default:
+      return undefined
+  }
+}
+
+{
+  const _instanceof: (err: unknown) => err is jose.errors.JWTDeviceBindingMismatch = (err) =>
+    err instanceof jose.errors.JWTDeviceBindingMismatch
+  const _isClaimError: jose.errors.JWTDeviceBindingMismatch extends jose.errors.JWTClaimValidationFailed
+    ? true
+    : never = true
+}
