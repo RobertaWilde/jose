@@ -25,6 +25,8 @@ export interface KeyDescriptor {
   subtle: { name: string; hash?: string; namedCurve?: string; length?: number }
   /** Native JWK "alg" value when it differs from the JOSE identifier. */
   jwkAlg?: string
+  /** Web Crypto formats for importing the raw public key and, when supported, private key seed. */
+  rawKeyFormats?: readonly [publicKey: 'raw' | 'raw-public', privateKey?: 'raw-seed']
   /** Key usages, ordered as public then private. */
   usages: [publicKey: KeyUsage[], privateKey: KeyUsage[]]
   /**
